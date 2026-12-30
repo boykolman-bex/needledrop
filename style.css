@@ -60,3 +60,4 @@ button:hover .ic .a,.mic .ic .a{animation:spring 1.1s ease-in-out}button:hover .
 @media(prefers-reduced-transparency:reduce){.glass,.ghost,.mode,.dial,.opts button,.pb,.slot{background-color:#2a2631;backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(max-width:720px){.ingame nav.glass{display:none}body.ingame{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.ingame header{margin-bottom:14px}.bar .ghost{padding:8px 16px}.bar{gap:8px;font-size:15px}.pips{gap:4px}.pips i{width:9px;height:9px}}
 @media(max-height:640px){.ingame header{display:none}.ingame .stage{height:calc(100dvh - 180px);min-height:190px}.dial{width:170px;height:170px}.dial svg.prog{width:194px;height:194px}.dial b{font-size:50px}.hint{bottom:0}.mic{width:80px;height:80px}}
+@media(max-height:640px) and (max-width:374px){.ingame .stage{height:calc(100dvh - 235px)}}
