@@ -131,7 +131,7 @@ async function doImport() {
 }
 
 /* ---------- screens ---------- */
-function go(v) { run++; stop(); backdrop(); G = null; view = v; document.body.classList.remove("ingame"); document.querySelectorAll("nav [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === v)); v === "library" ? library() : home(); scrollTo(0, 0); }
+function go(v) { run++; stop(); backdrop(); G = null; view = v; document.body.classList.remove("ingame"); document.querySelectorAll("nav [data-go]").forEach(b => b.classList.toggle("on", b.dataset.go === v)); v === "library" ? library() : home(); FX.enter(); scrollTo(0, 0); }
 const missing = () => ["Flying Mic", "Bingo"].filter(n => !decks[n]).map(n => `<button class="deck glass empty" data-act="import">${n}<small>Not added yet, import it</small></button>`).join("");
 function home() {
   const n = pool().length;
@@ -193,12 +193,12 @@ function pick() {
   G.used.add(key(s)); return s;
 }
 async function next() {
-  const id = ++run; stop(); backdrop(); app.innerHTML = `<div class="glass stage"><p role="status">Finding a song</p></div>`;
+  const id = ++run; stop(); backdrop(); app.innerHTML = `<div class="glass stage"><div><div class="vinyl load"><div class="platter"></div></div><p role="status" style="margin-top:22px">Finding a song</p></div></div>`;
   const load = async () => { for (let i = 0; i < 6; i++) { const s = pick(), clip = await findClip(s); if (id !== run) return; if (clip) return { ...s, clip }; if (netFail) break; } };
   if (G.mode === "timeline" && !G.cards.length) { const f = await load(); if (id !== run) return; if (!f) return offline(); G.cards.push(f); }
   const s = await load(); if (id !== run) return; if (!s) return offline();
   G.song = s; G.n++; G.done = false; play(s.clip.preview); scrollTo(0, 0);
-  ({ catch: catchView, timeline: timelineView, cards: cardView })[G.mode](); sync();
+  ({ catch: catchView, timeline: timelineView, cards: cardView })[G.mode](); FX.enter(); sync();
 }
 const offline = () => app.innerHTML = `<div class="glass task"><h2>No clip could be loaded</h2><p class="mut" style="margin:8px 0 20px">Check your internet connection, and allow deezer.com if you use a content blocker.</p><button class="pri" data-act="next">Try again</button></div>`;
 const bar = () => `<div class="bar"><span>Song ${G.n}</span>${G.mode === "catch" ? `<span class="row">${G.cards.length} of 8 cards <span class="pips" aria-hidden="true">${[...Array(8)].map((_, i) => `<i class="${i < G.cards.length ? "on" : ""}"></i>`).join("")}</span></span>` : G.mode === "timeline" ? `<span>${G.cards.length} of 10 cards, ${G.lives} ${G.lives === 1 ? "life" : "lives"} left</span>` : `<span>${G.right} known</span>`}<button class="ghost" data-go="home">Stop</button></div>`;
@@ -213,13 +213,14 @@ function catchView() {
     if (id !== run || G?.phase !== "fly" || !m.isConnected) return;
     const t = still ? 0 : (now - t0) / 1000, w = st.clientWidth - m.offsetWidth, h = st.clientHeight - m.offsetHeight;
     m.style.transform = `translate(${w / 2 + w / 2 * Math.sin(t * 1.15 + (still ? 0 : a))}px,${h / 2 + h / 2 * Math.sin(t * 1.7 + (still ? 0 : a * 2))}px) rotate(${still ? 0 : Math.sin(t * 2) * 25}deg)`;
+    if (now - (m.last || 0) > 34) { m.last = now; const b = m.getBoundingClientRect(); FX.trail(b.x + b.width / 2, b.y + b.height / 2); }
     requestAnimationFrame(fly);
   })(t0);
 }
 audio.addEventListener("ended", () => { if (G?.mode === "catch" && G.phase === "fly") finish(false, "The mic got away"); });
 const TASKS = [["title", "Violet", "#b79bff", "What is the title?"], ["artist", "Lime", "#a4ee4c", "Who performs it?"], ["decade", "Orange", "#ff6a3d", "Which decade is it from?"], ["year", "Blue", "#5cc8ff", "Which year? Two years off still counts."]];
 function grab() {
-  if (G?.phase !== "fly") return; G.phase = "ask"; G.secs = (performance.now() - G.t0) / 1000; G.times.push(G.secs);
+  if (G?.phase !== "fly") return; G.phase = "ask"; { const b = $(".mic").getBoundingClientRect(); FX.burst(b.x + b.width / 2, b.y + b.height / 2); } G.secs = (performance.now() - G.t0) / 1000; G.times.push(G.secs);
   const [k, c, col, q] = rnd(TASKS), s = G.song; G.task = k; let body;
   if (k === "year") body = yearInput();
   else {
@@ -231,7 +232,7 @@ function grab() {
     G.right1 = right; const o = [right, ...rest]; G.opts = k === "decade" ? o.sort() : shuffle(o);
     body = `<div class="opts">${G.opts.map((v, i) => `<button data-opt="${i}">${esc(v)}</button>`).join("")}</div>`;
   }
-  app.innerHTML = bar() + `<div class="glass task" style="--c:${col}"><div class="light"><i></i>${c} light, caught in ${G.secs.toFixed(1)} s</div><h1>${q}</h1>${body}</div><div class="row" style="margin-top:14px">${toggle}</div>`; sync();
+  app.innerHTML = bar() + `<div class="glass task" style="--c:${col}"><div class="light"><i></i>${c} light, caught in ${G.secs.toFixed(1)} s</div><h1>${q}</h1>${body}</div><div class="row" style="margin-top:14px">${toggle}</div>`; FX.enter(); sync();
 }
 const yearInput = () => `<div style="text-align:center;margin-top:16px"><output class="yr" id="yr">1990</output><input type="range" id="yin" min="1940" max="${THIS_YEAR}" value="1990" aria-label="Year"><button class="pri" data-act="year" style="margin-top:12px">Lock in year</button></div>`;
 function timelineView() {
@@ -253,15 +254,16 @@ function reveal(ok, text) {
   backdrop(c.cover);
   const sp = s.sp ? `https://open.spotify.com/track/${s.sp}` : `https://open.spotify.com/search/${encodeURIComponent(s.artist + " " + s.title)}`;
   const btn = ok === null ? `<button class="pri" data-act="knew">I knew it</button><button class="ghost" data-act="missed">I missed it</button>` : `<button class="pri" data-act="${over ? "end" : "next"}">${over ? "See result" : "Next song"}</button>`;
-  app.innerHTML = bar() + `<div class="glass rev"><div class="l"><div><h1>${esc(s.title)}</h1><p style="font-size:20px">by ${esc(s.artist)}</p></div><img class="cover" src="${esc(c.cover)}" alt="Cover of ${esc(c.album)}"></div>
+  app.innerHTML = bar() + `<div class="glass rev"><div class="l"><div><h1>${esc(s.title)}</h1><p style="font-size:20px">by ${esc(s.artist)}</p></div><div class="vinyl"><div class="platter"><img class="cover" src="${esc(c.cover)}" alt="Cover of ${esc(c.album)}"></div></div></div>
   <div class="r">${text ? `<p class="verdict ${ok ? "ok" : "no"}" role="status">${esc(text)}</p>` : ""}<dl><dt>Year</dt><dd class="y">${s.year}</dd><dt>Artist</dt><dd>${esc(s.artist)}</dd><dt>Title</dt><dd>${esc(s.title)}</dd><dt>Cover from</dt><dd>${esc(c.album)}</dd></dl>
   <div class="row">${btn}</div><div class="row" style="margin-top:0">${toggle}<a href="${sp}" target="_blank" rel="noopener">Open in Spotify</a></div></div></div>
   ${G.mode !== "cards" && G.cards.length ? `<div class="tl">${G.cards.map(tcard).join("")}</div>` : ""}`;
+  FX.enter(); FX.count(app.querySelector("dd.y"), s.year); if (ok) FX.confetti(over ? 130 : 45);
   sync(); app.querySelector(".r .pri").focus({ preventScroll: true }); scrollTo(0, 0);
 }
 function end() {
   const won = G.mode === "catch" || G.cards.length >= 10, avg = G.times.length ? G.times.reduce((a, b) => a + b) / G.times.length : 0; run++; stop();
-  app.innerHTML = `<div class="glass task"><h1>${won ? "Set complete" : "Out of lives"}</h1><p style="margin:10px 0 22px;font-size:20px">${G.right} of ${G.n} right${avg ? `, average catch ${avg.toFixed(1)} s` : ""}.</p><div class="row"><button class="pri" data-mode="${G.mode}">Play again</button><button class="ghost" data-go="home">Change decks</button></div></div><div class="tl">${G.cards.map(tcard).join("")}</div>`;
+  app.innerHTML = `<div class="glass task"><h1>${won ? "Set complete" : "Out of lives"}</h1><p style="margin:10px 0 22px;font-size:20px">${G.right} of ${G.n} right${avg ? `, average catch ${avg.toFixed(1)} s` : ""}.</p><div class="row"><button class="pri" data-mode="${G.mode}">Play again</button><button class="ghost" data-go="home">Change decks</button></div></div><div class="tl">${G.cards.map(tcard).join("")}</div>`; FX.enter(); if (won) FX.confetti(130);
 }
 
 const ACT = {
